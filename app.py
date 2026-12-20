@@ -47,8 +47,10 @@ def detect():
 
         print(
             f"File: {file.filename} | "
-            f"Pipes: {result['count']} | "
-            f"Time: {result['time']} sec"
+            f"Raw: {result['raw_count']} | "
+            f"Duplicates: {result['duplicate_count']} | "
+            f"Final: {result['count']} | "
+            f"Time: {result['time']} s"
         )
 
         return jsonify(
@@ -59,6 +61,8 @@ def detect():
                 "classes": result["classes"],
                 "detections": result["detections"],
                 "image": image_base64,
+                "raw_count": result["raw_count"],
+                "duplicate_count": result["duplicate_count"],
             }
         )
 

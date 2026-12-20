@@ -62,7 +62,10 @@ def save_detection(file_bytes, filename, original_image, result):
         "classes": result["classes"],
         "detections": result["detections"],
         "image_width": original_image.shape[1],
-        "image_height": original_image.shape[0]
+        "image_height": original_image.shape[0],
+        "raw_count": result["raw_count"],
+        "duplicate_count": result["duplicate_count"],
+        "duplicates": result["duplicates"],
     }
 
     with open(

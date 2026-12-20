@@ -181,6 +181,19 @@
             <div id="pipeCount" class="count">0</div>
 
             <div id="processingTime" class="muted"></div>
+            <div id="duplicateInfo"></div>
+
+            <div style="font-size: 13px; margin: 12px 0;">
+                 <span style="color: #22c55e;">
+                        ● Учтённая труба
+                 </span>
+
+                &nbsp;&nbsp;
+
+                <span style="color: #ef4444;">
+                    ○ Дубликат
+                </span>
+                </div>
 
         </div>
 
@@ -308,6 +321,9 @@
             document.getElementById("processingTime")
                 .textContent =
                     "Время обработки: " + data.time + " сек.";
+            document.getElementById("duplicateInfo").textContent =
+                `Обнаружено: ${data.raw_count} | ` +
+                `Исключено дубликатов: ${data.duplicate_count}`;
 
             const imageUrl =
                 "data:image/jpeg;base64," + data.image;
