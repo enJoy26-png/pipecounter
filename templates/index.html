@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>PipeCounter</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #101318;
+            color: #f1f5f9;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            padding: 24px 16px;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        button, .download {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            margin: 12px 0;
+            border: 1px solid #343b45;
+            border-radius: 12px;
+            background: #1c2129;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .primary {
+            background: #22c55e;
+            color: #101318;
+            border: none;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+
+        .result-card {
+            background: #1c2129;
+            padding: 24px;
+            border-radius: 14px;
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .count {
+            color: #4ade80;
+            font-size: 64px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .muted {
+            color: #94a3b8;
+        }
+
+        .status {
+            text-align: center;
+            margin: 16px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: #f87171;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #343b45;
+            border-top-color: #22c55e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>PipeCounter</h1>
+
+    <div class="subtitle">
+        Автоматический подсчёт труб · v0.1
+    </div>
+
+    <!-- Камера телефона -->
+    <input type="file"
+           id="cameraInput"
+           accept="image/*"
+           capture="environment">
+
+    <!-- Галерея -->
+    <input type="file"
+           id="galleryInput"
+           accept="image/*,.heic,.heif">
+
+    <button id="cameraButton"
+            onclick="cameraInput.click()">
+        Сделать фотографию
+    </button>
+
+    <button id="galleryButton"
+            onclick="galleryInput.click()">
+        Выбрать из галереи
+    </button>
+
+    <div id="filename" class="status"></div>
+
+    <img id="preview" alt="Исходная фотография" hidden>
+
+    <button id="detectButton"
+            class="primary"
+            onclick="detectPipes()"
+            disabled>
+        Подсчитать трубы
+    </button>
+
+    <div id="spinner" class="spinner" hidden></div>
+
+    <div id="status" class="status"></div>
+
+    <section id="resultSection" hidden>
+
+        <div class="result-card">
+
+            <div class="muted">
+                ОБНАРУЖЕНО ТРУБ
+            </div>
+
+            <div id="pipeCount" class="count">0</div>
+
+            <div id="processingTime" class="muted"></div>
+
+        </div>
+
+        <img id="resultImage"
+             alt="Результат распознавания">
+
+        <a id="downloadButton"
+           class="download"
+           download="pipes_result.jpg">
+            Сохранить результат
+        </a>
+
+    </section>
+
+</div>
+
+<script>
+    const cameraInput =
+        document.getElementById("cameraInput");
+
+    const galleryInput =
+        document.getElementById("galleryInput");
+
+    const detectButton =
+        document.getElementById("detectButton");
+
+    const preview =
+        document.getElementById("preview");
+
+    const statusBox =
+        document.getElementById("status");
+
+    const resultSection =
+        document.getElementById("resultSection");
+
+    const spinner =
+        document.getElementById("spinner");
+
+    let selectedFile = null;
+    let previewUrl = null;
+
+    cameraInput.addEventListener("change", selectFile);
+    galleryInput.addEventListener("change", selectFile);
+
+
+    function selectFile(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        selectedFile = file;
+
+        document.getElementById("filename").textContent =
+            file.name;
+
+        resultSection.hidden = true;
+
+        statusBox.textContent = "";
+        statusBox.classList.remove("error");
+
+        detectButton.disabled = false;
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+
+        previewUrl = URL.createObjectURL(file);
+
+        preview.hidden = true;
+
+        preview.onload = () => {
+            preview.hidden = false;
+        };
+
+        // Некоторые браузеры не отображают HEIC.
+        // Сервер всё равно сможет обработать файл.
+        preview.onerror = () => {
+            preview.hidden = true;
+        };
+
+        preview.src = previewUrl;
+
+        event.target.value = "";
+    }
+
+
+    async function detectPipes() {
+
+        if (!selectedFile) return;
+
+        const formData = new FormData();
+
+        formData.append("image", selectedFile);
+
+        detectButton.disabled = true;
+
+        document.getElementById("cameraButton").disabled = true;
+        document.getElementById("galleryButton").disabled = true;
+
+        spinner.hidden = false;
+        resultSection.hidden = true;
+
+        statusBox.classList.remove("error");
+        statusBox.textContent = "Обработка фотографии...";
+
+        try {
+
+            const response = await fetch("/api/detect", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Ошибка сервера"
+                );
+            }
+
+            document.getElementById("pipeCount")
+                .textContent = data.count;
+
+            document.getElementById("processingTime")
+                .textContent =
+                    "Время обработки: " + data.time + " сек.";
+
+            const imageUrl =
+                "data:image/jpeg;base64," + data.image;
+
+            document.getElementById("resultImage")
+                .src = imageUrl;
+
+            document.getElementById("downloadButton")
+                .href = imageUrl;
+
+            resultSection.hidden = false;
+
+            statusBox.textContent = "Обработка завершена";
+
+        } catch (error) {
+
+            statusBox.classList.add("error");
+            statusBox.textContent = error.message;
+
+        } finally {
+
+            spinner.hidden = true;
+            detectButton.disabled = false;
+
+            document.getElementById("cameraButton").disabled = false;
+            document.getElementById("galleryButton").disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
