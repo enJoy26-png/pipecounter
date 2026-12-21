@@ -63,6 +63,7 @@ def detect():
                 "image": image_base64,
                 "raw_count": result["raw_count"],
                 "duplicate_count": result["duplicate_count"],
+                "config": result["config"],
             }
         )
 

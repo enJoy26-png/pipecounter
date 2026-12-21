@@ -4,6 +4,8 @@ from pathlib import Path
 from threading import Lock
 from collections import Counter
 
+from config import load_config
+
 import cv2
 import time
 import math
@@ -11,16 +13,6 @@ import math
 
 MODEL_PATH = Path(__file__).parent / "final_weights.pt"
 
-CONFIDENCE = 0.25
-IMAGE_SIZE = 640
-IOU = 0.5
-MAX_DETECTIONS = 2000
-
-# Настройки устранения дубликатов
-DUPLICATE_FILTER = True
-DUPLICATE_THRESHOLD = 1.0
-
-# Цвета в формате BGR
 GREEN = (0, 255, 0)
 RED = (0, 0, 255)
 
@@ -32,7 +24,7 @@ print("Model loaded!")
 model_lock = Lock()
 
 
-def is_duplicate(first, second):
+def is_duplicate(first, second, threshold):
 
     x1, y1 = first["center"]
     x2, y2 = second["center"]
@@ -42,14 +34,14 @@ def is_duplicate(first, second):
         y1 - y2
     )
 
-    threshold = (
+    limit = (
         first["radius"] + second["radius"]
-    ) * DUPLICATE_THRESHOLD
+    ) * threshold
 
-    return distance <= threshold
+    return distance <= limit
 
 
-def remove_duplicates(detections):
+def remove_duplicates(detections, threshold):
 
     sorted_detections = sorted(
         detections,
@@ -63,7 +55,11 @@ def remove_duplicates(detections):
     for detection in sorted_detections:
 
         duplicate = any(
-            is_duplicate(detection, existing)
+            is_duplicate(
+                detection,
+                existing,
+                threshold
+            )
             for existing in accepted
         )
 
@@ -79,14 +75,24 @@ def detect_pipes(image):
 
     start_time = time.perf_counter()
 
+    # Загружаем актуальные настройки
+    config = load_config()
+
+    print(
+        f"[DETECT] "
+        f"Size: {config['image_size']} | "
+        f"Conf: {config['confidence']} | "
+        f"IoU: {config['iou']}"
+    )
+
     with model_lock:
 
         results = model.predict(
             source=image,
-            imgsz=IMAGE_SIZE,
-            conf=CONFIDENCE,
-            iou=IOU,
-            max_det=MAX_DETECTIONS,
+            imgsz=config["image_size"],
+            conf=config["confidence"],
+            iou=config["iou"],
+            max_det=config["max_detections"],
             save=False,
             show=False,
             verbose=False
@@ -98,7 +104,6 @@ def detect_pipes(image):
 
     raw_detections = []
 
-    # Получаем все обнаружения нейросети
     for box in result.boxes:
 
         x1, y1, x2, y2 = box.xyxy[0].tolist()
@@ -125,11 +130,12 @@ def detect_pipes(image):
             "radius": radius
         })
 
-    # Устраняем повторные обнаружения
-    if DUPLICATE_FILTER:
+    # Фильтрация дубликатов
+    if config["duplicate_filter"]:
 
         detections, duplicates = remove_duplicates(
-            raw_detections
+            raw_detections,
+            config["duplicate_threshold"]
         )
 
     else:
@@ -139,32 +145,28 @@ def detect_pipes(image):
 
     counts = Counter()
 
-    # Отображаем отброшенные дубликаты
+    # Красные окружности — дубликаты
     for detection in duplicates:
 
         cx, cy = detection["center"]
 
-        radius = detection["radius"]
-
         cv2.circle(
             output_image,
             (cx, cy),
-            radius + 3,
+            detection["radius"] + 3,
             RED,
             2
         )
 
-    # Отображаем учтённые трубы
+    # Зелёные точки — учтённые трубы
     for detection in detections:
 
         cx, cy = detection["center"]
 
-        radius = detection["radius"]
-
         cv2.circle(
             output_image,
             (cx, cy),
-            radius,
+            detection["radius"],
             GREEN,
             -1
         )
@@ -181,5 +183,6 @@ def detect_pipes(image):
         "detections": detections,
         "duplicates": duplicates,
         "classes": dict(counts),
-        "time": round(elapsed, 3)
+        "time": round(elapsed, 3),
+        "config": config
     }

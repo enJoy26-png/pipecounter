@@ -1,0 +1,8 @@
+{
+    "confidence": 0.15,
+    "image_size": 1920,
+    "iou": 0.7,
+    "max_detections": 2000,
+    "duplicate_filter": true,
+    "duplicate_threshold": 1.0
+}

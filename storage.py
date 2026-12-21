@@ -66,6 +66,7 @@ def save_detection(file_bytes, filename, original_image, result):
         "raw_count": result["raw_count"],
         "duplicate_count": result["duplicate_count"],
         "duplicates": result["duplicates"],
+        "config": result["config"],
     }
 
     with open(
