@@ -78,3 +78,34 @@ https://github.com/IvanFenster/PipesCounting
 и экспериментального тестирования.
 
 Текущая версия: v0.3.0.
+
+## Acknowledgements and Third-Party Resources
+
+PipeCounter is an independently developed web application for automated counting of industrial steel pipes and profiles.
+
+The current prototype uses pretrained detection weights from the following project:
+
+**PipesCounting — Team 42**
+
+- Ivan Fenster
+- Alexander Povarov
+- Konstantin Spirin
+- Ignat Sukhanovskii
+- Andrey Bushin
+
+Original repository:
+https://github.com/IvanFenster/PipesCounting
+
+**Training dataset referenced by the original project:**
+
+PipesCounting_Dataset by Ignat, published on Roboflow Universe.
+
+- Dataset: https://universe.roboflow.com/ignat/pipescounting_dataset-t7yey
+- Dataset license: CC BY 4.0
+- License URL: https://creativecommons.org/licenses/by/4.0/
+
+PipeCounter introduces its own web interface, backend API, image processing pipeline, duplicate filtering, dynamic inference configuration and result storage.
+
+Third-party model weights are not distributed with this repository. Their licensing and commercial usage rights remain subject to the respective rights holders' terms.
+
+This project is independent and is not affiliated with or endorsed by the original authors.
